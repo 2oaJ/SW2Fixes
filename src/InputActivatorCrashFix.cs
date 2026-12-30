@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging;
 using SwiftlyS2.Shared.Memory;
 using SwiftlyS2.Shared.Natives;
 
@@ -22,38 +23,41 @@ public partial class Fixes
 
     public void InitInputActivatorCrashFix()
     {
-        
         enableInputActivatorCrashFix = Config.CurrentValue.EnableInputActivatorCrashFix;
         Config.OnChange((v, _) =>
         {
             enableInputActivatorCrashFix = v.EnableInputActivatorCrashFix;
         });
 
-        if(RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
-        } 
-        else
-        {
-            _CBaseFilter_InputTestActivatorDelegateLinux = Core.Memory.GetUnmanagedFunctionByAddress<CBaseFilter_InputTestActivatorDelegateLinux>(
-                Core.GameData.GetSignature("CBaseFilter::InputTestActivator")
-            );
-
-            _CBaseFilter_InputTestActivatorDelegateLinux.AddHook(next =>
-            {
-                unsafe
-                {
-                    return (pEntity, inputData) =>
-                    {
-                        if (enableInputActivatorCrashFix)
-                        {
-                            if (inputData->Activator == 0) return 0;
-                        }
-
-                        return next()(pEntity, inputData);
-                    };
-                }
-            });
+            return;
         }
-    }
 
+        if (!Core.GameData.TryGetSignature("CBaseFilter::InputTestActivator", out var inputTestActivatorAddress) || inputTestActivatorAddress == nint.Zero)
+        {
+            Core.Logger.LogError("无法解析签名 CBaseFilter::InputTestActivator，已跳过 InputActivatorCrashFix 挂钩。");
+            return;
+        }
+
+        _CBaseFilter_InputTestActivatorDelegateLinux = Core.Memory.GetUnmanagedFunctionByAddress<CBaseFilter_InputTestActivatorDelegateLinux>(
+            inputTestActivatorAddress
+        );
+
+        _CBaseFilter_InputTestActivatorDelegateLinux.AddHook(next =>
+        {
+            unsafe
+            {
+                return (pEntity, inputData) =>
+                {
+                    if (enableInputActivatorCrashFix)
+                    {
+                        if (inputData->Activator == 0) return 0;
+                    }
+
+                    return next()(pEntity, inputData);
+                };
+            }
+        });
+    }
 }

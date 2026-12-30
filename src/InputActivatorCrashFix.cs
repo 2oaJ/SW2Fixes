@@ -23,6 +23,12 @@ public partial class Fixes
 
     public void InitInputActivatorCrashFix()
     {
+        if (Core.ConVar.Find<bool>("znf_fix_filter_activator_crash") is not null)
+        {
+            Core.Logger.LogInformation("[Fixes] 检测到 ZED-NativeFixes 原生 InputTestActivator 接管，已自动跳过 InputActivatorCrashFix Hook 避免双挂冲突。");
+            return;
+        }
+
         enableInputActivatorCrashFix = Config.CurrentValue.EnableInputActivatorCrashFix;
         Config.OnChange((v, _) =>
         {

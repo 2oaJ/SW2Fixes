@@ -26,6 +26,13 @@ public partial class Fixes
 
     public void InitGameBanFixes()
     {
+        if (Core.ConVar.Find<bool>("znf_fix_game_bans") is not null
+            || Core.ConVar.Find<bool>("znf_skip_steam_ban_refresh") is not null)
+        {
+            Core.Logger.LogInformation("[Fixes] 检测到 ZED-NativeFixes 原生 CheckSteamBan 接管，已自动跳过 GameBanFix Hook 避免双挂冲突。");
+            return;
+        }
+
         SetSteamBanFixEnabled(Config.CurrentValue.EnableSteamBanFix);
         _steamBanConfigSubscription = Config.OnChange((v, _) =>
         {

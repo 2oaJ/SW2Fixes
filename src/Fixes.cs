@@ -38,7 +38,6 @@ public partial class Fixes(ISwiftlyCore core) : BasePlugin(core)
         var provider = services.BuildServiceProvider();
         Config = provider.GetRequiredService<IOptionsMonitor<FixesConfig>>();
 
-        InitGameBanFixes();
         InitInputActivatorCrashFix();
         InitVoiceFix();
         InitSvCheatsFix();
@@ -46,6 +45,5 @@ public partial class Fixes(ISwiftlyCore core) : BasePlugin(core)
 
     public override void Unload()
     {
-        UnloadGameBanFixes();
     }
 }
